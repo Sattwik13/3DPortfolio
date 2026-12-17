@@ -1535,10 +1535,10 @@ export default function App() {
 
                     <div className="contact-tiles">
                       <a
-                        href="mailto:sattwik6359.dev@gmail.com"
+                        href="mailto:sattwik.dev03@gmail.com"
                         className="glass-card contact-tile"
                         data-tilt
-                        onClick={() => handleCopy("email", "sattwik12.dev@gmail.com")}
+                        onClick={() => handleCopy("email", "sattwik.dev03@gmail.com")}
                       >
                         <span className="tile-icon tile-icon--accent" aria-hidden="true">
                           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1549,7 +1549,7 @@ export default function App() {
                         <span className="tile-body">
                           <span className="tile-label">{copiedKey === "email" ? "Email Copied" : "Email"}</span>
                           <span className="tile-val">sattwik.dev03@gmail.com</span>
-                          <span className="tile-val">sattwik6359@gmail.com</span>
+                          <span className="tile-val">sattwikmanna6359@gmail.com</span>
                         </span>
                         <span className="tile-arrow" aria-hidden="true">&#8599;</span>
                       </a>
