@@ -9,9 +9,9 @@ const SCROLL_DAMPING = 7.8;
 const CONCURRENCY = 6;
 
 const PROFILE_LINKS = {
-  github: "https://github.com/",
-  linkedin: "https://www.linkedin.com/",
-  leetcode: "https://leetcode.com/",
+  github: "https://github.com/Sattwik13",
+  linkedin: "https://www.linkedin.com/in/sattwik-manna-bba0341bb/",
+  leetcode: "https://leetcode.com/u/sattwikmanna6359/",
 } as const;
 
 type NavDockItem = {
