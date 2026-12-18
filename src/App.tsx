@@ -1258,14 +1258,24 @@ export default function App() {
                 <div className="section-split-head reveal">
                   <h2 className="section-title-dark">Featured <span>Projects</span></h2>
                   <p className="section-desc">
-                    Scalable engineering systems featuring distributed job queues, real-time AI dashboards, and high-volume encrypted payment processing.
+                    Scalable engineering systems featuring distributed job queues, real-time AI dashboards, and global weather forecasting.
                   </p>
                 </div>
 
                 <div className="projects-grid">
                   <article className="glass-card project-card reveal" data-tilt>
                     <div>
-                      <div className="project-kicker">PROJECT 01</div>
+                      <div className="project-head">
+                        <div className="project-kicker">PROJECT 01</div>
+                        <a
+                          href="https://github.com/Sattwik13/Token-price-interpolator"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="project-link"
+                        >
+                          GitHub &#8599;
+                        </a>
+                      </div>
                       <h3 className="project-title">Token Price Interpolation Engine</h3>
                       <ul className="bullet-list">
                         <li>Full-stack Next.js app for historical ERC-20 token pricing with <strong>Redis caching (5-min TTL)</strong> and MongoDB persistence.</li>
@@ -1286,7 +1296,17 @@ export default function App() {
 
                   <article className="glass-card project-card reveal" data-tilt>
                     <div>
-                      <div className="project-kicker">PROJECT 02</div>
+                      <div className="project-head">
+                        <div className="project-kicker">PROJECT 02</div>
+                        <a
+                          href="https://finintel-sattwik-mannas-projects.vercel.app/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="project-link"
+                        >
+                          Live Demo &#8599;
+                        </a>
+                      </div>
                       <h3 className="project-title">FinIntel &ndash; AI Personal Finance Dashboard</h3>
                       <ul className="bullet-list">
                         <li><strong>Clerk</strong> authentication &amp; real-time interactive dashboard with multi-account views and <strong>Recharts</strong> visual summaries.</li>
@@ -1307,19 +1327,30 @@ export default function App() {
 
                   <article className="glass-card project-card reveal" data-tilt>
                     <div>
-                      <div className="project-kicker">PROJECT 03</div>
-                      <h3 className="project-title">Payment Management System</h3>
+                      <div className="project-head">
+                        <div className="project-kicker">PROJECT 03</div>
+                        <a
+                          href="https://weather-forecast-app-sg4m.vercel.app/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="project-link"
+                        >
+                          Live Demo &#8599;
+                        </a>
+                      </div>
+                      <h3 className="project-title">Weather App</h3>
                       <ul className="bullet-list">
-                        <li>Robust REST APIs for order creation, payment processing, and status management across backend services.</li>
-                        <li>Integrated <strong>customer information encryption</strong> and optimized bulk updates for up to <strong>20,000 payment records</strong>.</li>
-                        <li>Structured error handling and validation reducing transaction failures under load.</li>
+                        <li>Developed a responsive weather forecasting web application using <strong>HTML, Tailwind CSS, and JavaScript</strong>, enabling users to search real-time weather conditions for any city worldwide.</li>
+                        <li>Integrated the <strong>OpenWeatherMap REST API</strong> to fetch and display current weather data and a <strong>5-day forecast</strong>, including temperature, humidity, and conditions.</li>
+                        <li>Designed a mobile-friendly, utility-first UI with <strong>Tailwind CSS</strong>, improving load performance and cross-device usability.</li>
                       </ul>
                     </div>
                     <div className="stack-row">
                       <span className="stack-chip">JavaScript</span>
-                      <span className="stack-chip">Node.js</span>
+                      <span className="stack-chip">TailwindCSS</span>
+                      <span className="stack-chip">HTML</span>
                       <span className="stack-chip">Express.js</span>
-                      <span className="stack-chip">MongoDB</span>
+                      <span className="stack-chip">REST API</span>
                     </div>
                   </article>
                 </div>
