@@ -125,7 +125,7 @@ body::-webkit-scrollbar {
   opacity: 0;
   visibility: hidden;
   mix-blend-mode: normal;
-  will-change: clip-path, opacity, filter;
+  will-change: clip-path, opacity;
 }
 
 .dimensional-stage__inner {
@@ -135,7 +135,6 @@ body::-webkit-scrollbar {
   height: 108%;
   transform-style: preserve-3d;
   will-change: transform;
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dimensional-stage .shader-frame {
@@ -833,28 +832,23 @@ body::-webkit-scrollbar {
 .dark-showcase {
   position: relative;
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-  background:
-    radial-gradient(640px circle at var(--dim-mx, 50%) var(--dim-my, 30%), rgba(253, 133, 58, 0.08), transparent 62%),
-    linear-gradient(180deg, rgba(7, 8, 12, 0.22) 0%, rgba(7, 8, 12, 0.24) 24%, rgba(7, 8, 12, 0.46) 100%);
+  background: linear-gradient(180deg, rgba(7, 8, 12, 0.26) 0%, rgba(7, 8, 12, 0.22) 24%, rgba(7, 8, 12, 0.44) 100%);
   border-top: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(var(--showcase-blur, 0px));
-  -webkit-backdrop-filter: blur(var(--showcase-blur, 0px));
   color: var(--text-light);
   padding-bottom: 40px;
-  box-shadow: 0 -42px 96px rgba(5, 6, 8, 0.42);
+  box-shadow: 0 -36px 84px rgba(5, 6, 8, 0.38);
 }
 
 .dark-showcase::before {
   content: "";
   position: absolute;
-  top: -64px;
+  top: -48px;
   left: 0;
   right: 0;
-  height: 120px;
+  height: 96px;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(180deg, rgba(5, 6, 8, 0) 0%, rgba(5, 6, 8, 0.35) 55%, rgba(5, 6, 8, 0) 100%);
-  filter: blur(18px);
+  background: linear-gradient(180deg, rgba(5, 6, 8, 0) 0%, rgba(5, 6, 8, 0.32) 55%, rgba(5, 6, 8, 0) 100%);
 }
 
 .section {
@@ -895,9 +889,11 @@ body::-webkit-scrollbar {
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(20px) saturate(145%);
-  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(10px) saturate(135%);
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.38);
   transform-style: preserve-3d;
+  contain: layout style;
   transition: transform 0.22s ease-out, border-color 0.25s ease, background-color 0.25s ease;
   overflow: hidden;
   --mx: 50%;

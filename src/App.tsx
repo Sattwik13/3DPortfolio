@@ -34,17 +34,6 @@ const HEADER_DOCK_ITEMS: readonly NavDockItem[] = [
     ),
   },
   {
-    id: "services",
-    href: "#services",
-    label: "Services",
-    icon: (
-      <>
-        <path d="M8 1.9 14.1 5v6L8 14.1 1.9 11V5z" />
-        <path d="M1.9 5 8 8.1 14.1 5M8 8.1v6" />
-      </>
-    ),
-  },
-  {
     id: "about",
     href: "#about",
     label: "About",
@@ -52,6 +41,17 @@ const HEADER_DOCK_ITEMS: readonly NavDockItem[] = [
       <>
         <circle cx="8" cy="5.2" r="2.4" />
         <path d="M3.2 13.6c.7-2.6 2.6-3.9 4.8-3.9s4.1 1.3 4.8 3.9" />
+      </>
+    ),
+  },
+  {
+    id: "services",
+    href: "#services",
+    label: "Services",
+    icon: (
+      <>
+        <path d="M8 1.9 14.1 5v6L8 14.1 1.9 11V5z" />
+        <path d="M1.9 5 8 8.1 14.1 5M8 8.1v6" />
       </>
     ),
   },
@@ -97,9 +97,9 @@ const HEADER_DOCK_ITEMS: readonly NavDockItem[] = [
     label: "Educations",
     icon: (
       <>
-        <path d="M5.3 4.5 2.1 8l3.2 3.5" />
-        <path d="M10.7 4.5 13.9 8l-3.2 3.5" />
-        <path d="m9.2 3.2-2.4 9.6" />
+        <path d="M1.6 6.2 8 3.2l6.4 3L8 9.2 1.6 6.2z" />
+        <path d="M4.2 7.5v3.3c0 1.1 1.7 2 3.8 2s3.8-.9 3.8-2V7.5" />
+        <path d="M14.4 6.2v4.3" />
       </>
     ),
   },
@@ -138,6 +138,19 @@ function formatIST(date: Date) {
     hour12: true,
   }).format(date);
   return `${datePart} · IST ${timePart.toUpperCase()} `;
+}
+
+function LiveIstClock() {
+  const [istTime, setIstTime] = useState(() => formatIST(new Date()));
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setIstTime(formatIST(new Date()));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return <span>{istTime}</span>;
 }
 
 type SkillCategory =
@@ -179,25 +192,17 @@ export default function App() {
   const heroSectionRef = useRef<HTMLElement>(null);
   const heroTopRef = useRef<HTMLDivElement>(null);
   const dockNavRef = useRef<HTMLElement>(null);
+  const loaderPillRef = useRef<HTMLDivElement>(null);
+  const loaderTextRef = useRef<HTMLSpanElement>(null);
 
-  const [loadPct, setLoadPct] = useState(0);
-  const [loadDone, setLoadDone] = useState(false);
   const [activeSection, setActiveSection] = useState("hero");
   const [skillFilter, setSkillFilter] = useState<SkillCategory>("all");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [istTime, setIstTime] = useState(() => formatIST(new Date()));
   const [formName, setFormName] = useState("");
   const [formEmail, setFormEmail] = useState("");
   const [formSubject, setFormSubject] = useState("Project Collaboration");
   const [formMessage, setFormMessage] = useState("");
   const [formSent, setFormSent] = useState(false);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setIstTime(formatIST(new Date()));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const scrollCtrlRef = useRef<{
     scrollTo: (selector: string) => void;
@@ -264,8 +269,25 @@ export default function App() {
     let transitionTarget = 0;
 
     let lastActiveId = "hero";
+    let lastAppliedY = -1;
+    let lastPointerApplyX = 999;
+    let lastPointerApplyY = 999;
+    let particlesCleared = false;
+    let cachedVh = window.innerHeight;
+    let cachedVw = window.innerWidth;
+    let cachedDarkOffsetTop = cachedVh;
+    let cachedArch = {
+      archTop: 270,
+      sideInset: 0,
+      archWidth: 540,
+      archHeight: 400,
+      radius: 280,
+    };
+
     const sections = Array.from(scrollContent.querySelectorAll<HTMLElement>("[data-section]"));
     const reveals = Array.from(scrollContent.querySelectorAll<HTMLElement>(".reveal"));
+    let cachedSectionTops: { id: string; top: number }[] = [];
+    let cachedRevealEntries: { el: HTMLElement; top: number; shown: boolean }[] = [];
 
     const particles: {
       x: number;
@@ -282,8 +304,8 @@ export default function App() {
       particles.length = 0;
       const w = particleCanvas.width || window.innerWidth;
       const h = particleCanvas.height || window.innerHeight;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      for (let i = 0; i < 44; i += 1) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      for (let i = 0; i < 32; i += 1) {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
@@ -297,26 +319,50 @@ export default function App() {
       }
     };
 
-    const updateBounds = () => {
-      maxScroll = Math.max(0, scrollContent.scrollHeight - window.innerHeight);
-      targetY = clamp(targetY, 0, maxScroll);
-      currentY = clamp(currentY, 0, maxScroll);
+    const computeOffsetTop = (el: HTMLElement) => {
+      let top = 0;
+      let node: HTMLElement | null = el;
+      while (node && node !== scrollContent) {
+        top += node.offsetTop;
+        node = node.offsetParent as HTMLElement | null;
+      }
+      return top;
     };
 
-    const getArchMetrics = (vw: number, vh: number) => {
-      const topRect = heroTopRef.current?.getBoundingClientRect();
-      const minTop = vw <= 768 ? 225 : 270;
-      const headlineBottom = topRect ? Math.max(minTop, topRect.height + 116) : vh * 0.36;
-      const archTop = clamp(headlineBottom, 210, vh * 0.45);
-      const archWidth = Math.min(vw <= 768 ? vw * 0.88 : 540, vw * 0.86);
-      const sideInset = Math.max(0, (vw - archWidth) * 0.5);
-      const archHeight = Math.max(240, vh - archTop);
+    const updateBounds = () => {
+      cachedVw = window.innerWidth;
+      cachedVh = window.innerHeight;
+      maxScroll = Math.max(0, scrollContent.scrollHeight - cachedVh);
+      targetY = clamp(targetY, 0, maxScroll);
+      currentY = clamp(currentY, 0, maxScroll);
+
+      const heroTopHeight = heroTopRef.current ? heroTopRef.current.offsetHeight : 140;
+      const minTop = cachedVw <= 768 ? 225 : 270;
+      const headlineBottom = Math.max(minTop, heroTopHeight + 116);
+      const archTop = clamp(headlineBottom, 210, cachedVh * 0.45);
+      const archWidth = Math.min(cachedVw <= 768 ? cachedVw * 0.88 : 540, cachedVw * 0.86);
+      const sideInset = Math.max(0, (cachedVw - archWidth) * 0.5);
+      const archHeight = Math.max(240, cachedVh - archTop);
       const radius = Math.round(archWidth * 0.52);
-      return { archTop, sideInset, archWidth, archHeight, radius };
+      cachedArch = { archTop, sideInset, archWidth, archHeight, radius };
+
+      if (darkShowcase) {
+        cachedDarkOffsetTop = computeOffsetTop(darkShowcase);
+      }
+      cachedSectionTops = sections.map((sec) => ({
+        id: sec.dataset.section || "hero",
+        top: computeOffsetTop(sec),
+      }));
+      cachedRevealEntries = reveals.map((el) => ({
+        el,
+        top: computeOffsetTop(el),
+        shown: el.classList.contains("is-visible"),
+      }));
+      lastAppliedY = -1;
     };
 
     const resizeCanvases = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const width = Math.max(1, Math.round(vw * dpr));
@@ -326,7 +372,7 @@ export default function App() {
         seqCanvas.width = width;
         seqCanvas.height = height;
         seqCtx.imageSmoothingEnabled = true;
-        seqCtx.imageSmoothingQuality = "high";
+        seqCtx.imageSmoothingQuality = "medium";
         lastRenderedKey = "";
       }
 
@@ -357,8 +403,8 @@ export default function App() {
       const ih = img.naturalHeight;
       if (!iw || !ih) return;
 
-      const dpr = cw / Math.max(1, window.innerWidth);
-      const { archTop, archWidth, archHeight } = getArchMetrics(window.innerWidth, window.innerHeight);
+      const dpr = cw / Math.max(1, cachedVw);
+      const { archTop, archWidth, archHeight } = cachedArch;
 
       const archWpx = archWidth * dpr;
       const archHpx = archHeight * dpr;
@@ -386,22 +432,20 @@ export default function App() {
     };
 
     const updateStageShell = (photoProgress: number, transitionT: number, bgMix: number) => {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
       const expandT = smoothstep(0.0, 0.42, photoProgress);
-      const { archTop, sideInset, radius } = getArchMetrics(vw, vh);
+      const { archTop, sideInset, radius } = cachedArch;
 
       const top = lerp(archTop, 0, expandT);
       const side = lerp(sideInset, 0, expandT);
       const rad = lerp(radius, 0, expandT);
 
       const photoOpacity = 1 - smoothstep(0.18, 0.94, transitionT);
-      const photoBlur = smoothstep(0.08, 0.92, transitionT) * 24;
+      const photoBlur = transitionT > 0.05 && transitionT < 0.96 ? smoothstep(0.08, 0.92, transitionT) * 12 : 0;
       const visible = photoOpacity > 0.005;
 
       stageShell.style.visibility = visible ? "visible" : "hidden";
       stageShell.style.opacity = photoOpacity.toFixed(3);
-      stageShell.style.filter = photoBlur > 0.1 ? `blur(${photoBlur.toFixed(1)}px)` : "none";
+      stageShell.style.filter = photoBlur > 0.15 ? `blur(${photoBlur.toFixed(1)}px)` : "none";
       stageShell.style.clipPath = `inset(${top.toFixed(1)}px ${side.toFixed(1)}px 0px ${side.toFixed(1)}px round ${rad.toFixed(1)}px ${rad.toFixed(1)}px 0px 0px)`;
 
       if (stageBgFill) {
@@ -452,19 +496,20 @@ export default function App() {
     };
 
     const syncUIWithScroll = () => {
-      const vh = window.innerHeight;
-      for (const el of reveals) {
-        if (el.classList.contains("is-visible")) continue;
-        if (el.getBoundingClientRect().top < vh * 0.9) {
-          el.classList.add("is-visible");
+      const thresholdY = currentY + cachedVh * 0.9;
+      for (const entry of cachedRevealEntries) {
+        if (entry.shown) continue;
+        if (entry.top < thresholdY) {
+          entry.shown = true;
+          entry.el.classList.add("is-visible");
         }
       }
 
       let nextId = "hero";
-      const probeY = vh * 0.38;
-      for (const sec of sections) {
-        if (sec.getBoundingClientRect().top <= probeY) {
-          nextId = sec.dataset.section || "hero";
+      const probeY = currentY + cachedVh * 0.38;
+      for (const sec of cachedSectionTops) {
+        if (sec.top <= probeY) {
+          nextId = sec.id;
         }
       }
       if (nextId !== lastActiveId) {
@@ -494,113 +539,116 @@ export default function App() {
         currentY += diff * (1 - Math.exp(-SCROLL_DAMPING * dt));
       }
 
+      const scrollChanged = Math.abs(currentY - lastAppliedY) > 0.05;
       scrollVelocity = (currentY - prevY) / Math.max(dt, 0.001);
-      scrollContent.style.transform = `translate3d(0, ${(-currentY).toFixed(2)}px, 0)`;
 
-      const vh = window.innerHeight;
-      const heroSpan = Math.max(vh, darkShowcase ? darkShowcase.offsetTop : vh);
+      const vh = cachedVh;
+      const heroSpan = Math.max(vh, cachedDarkOffsetTop);
       const photoProgress = clamp(currentY / heroSpan, 0, 1);
-      const darkTop = darkShowcase ? darkShowcase.getBoundingClientRect().top : vh;
+      const darkTop = cachedDarkOffsetTop - currentY;
 
-      // Normalized 0 -> 1 transition curve from Home (#hero) into Services & beyond
       const transitionT = smoothstep(vh, vh * 0.04, darkTop);
       const bgMix = smoothstep(vh * 0.96, vh * 0.14, darkTop);
 
+      const prevIntensity = transitionIntensity;
       transitionIntensity += (transitionTarget - transitionIntensity) * (1 - Math.exp(-8 * dt));
+      const transitionMoving = Math.abs(transitionIntensity - prevIntensity) > 0.001;
 
-      // 192-frame photo stage ONLY visible in Home, smoothly blurring & fading out into Services
-      const expandT = updateStageShell(photoProgress, transitionT, bgMix);
-      if (transitionT < 0.96) {
-        renderFrame(photoProgress, expandT);
-      }
+      if (scrollChanged || transitionMoving || lastRenderedKey === "") {
+        lastAppliedY = currentY;
+        scrollContent.style.transform = `translate3d(0, ${(-currentY).toFixed(2)}px, 0)`;
 
-      // Smooth optical blur + fade on Home hero foreground during transition
-      if (heroSection && !prefersReducedMotion) {
-        const heroFade = 1 - smoothstep(0.05, 0.85, transitionT);
-        const heroBlur = smoothstep(0.05, 0.85, transitionT) * 14;
-        const heroScale = lerp(1, 0.96, transitionT);
-        heroSection.style.opacity = heroFade.toFixed(3);
-        heroSection.style.filter = heroBlur > 0.1 ? `blur(${heroBlur.toFixed(1)}px)` : "none";
-        heroSection.style.transform = transitionT > 0.005 ? `scale(${heroScale.toFixed(4)})` : "none";
-      }
-
-      // Three.js Dimensional Field ONLY visible in non-Home sections with optical un-blur reveal
-      if (dimensionalStage && darkShowcase) {
-        const clipTop = clamp(darkTop - lerp(48, 0, transitionT), 0, vh);
-        const dimOpacity = smoothstep(0.04, 0.88, transitionT);
-        const dimBlur = (1 - smoothstep(0.18, 0.96, transitionT)) * 24 + transitionIntensity * 6;
-        const cornerRadius = lerp(36, 0, smoothstep(0.35, 0.95, transitionT));
-
-        dimensionalStage.style.opacity = dimOpacity.toFixed(3);
-        dimensionalStage.style.visibility = dimOpacity > 0.005 ? "visible" : "hidden";
-        dimensionalStage.style.clipPath = `inset(${clipTop.toFixed(1)}px 0px 0px 0px round ${cornerRadius.toFixed(1)}px ${cornerRadius.toFixed(1)}px 0px 0px)`;
-
-        if (!prefersReducedMotion) {
-          const bright = 1 + transitionIntensity * 0.2;
-          const blurPart = dimBlur > 0.1 ? `blur(${dimBlur.toFixed(1)}px) ` : "";
-          dimensionalStage.style.filter = blurPart || transitionIntensity > 0.01
-            ? `${blurPart}brightness(${bright.toFixed(3)})`
-            : "none";
+        const expandT = updateStageShell(photoProgress, transitionT, bgMix);
+        if (transitionT < 0.96) {
+          renderFrame(photoProgress, expandT);
         }
-      }
 
-      if (darkShowcase && !prefersReducedMotion) {
-        const topMistBlur = (1 - smoothstep(0.25, 0.98, transitionT)) * 22;
-        darkShowcase.style.setProperty("--showcase-blur", `${topMistBlur.toFixed(1)}px`);
+        if (heroSection && !prefersReducedMotion) {
+          const heroFade = 1 - smoothstep(0.05, 0.85, transitionT);
+          const heroBlur = transitionT > 0.04 && transitionT < 0.96 ? smoothstep(0.05, 0.85, transitionT) * 10 : 0;
+          const heroScale = lerp(1, 0.96, transitionT);
+          heroSection.style.visibility = heroFade > 0.01 ? "visible" : "hidden";
+          heroSection.style.opacity = heroFade.toFixed(3);
+          heroSection.style.filter = heroBlur > 0.15 ? `blur(${heroBlur.toFixed(1)}px)` : "none";
+          heroSection.style.transform = transitionT > 0.005 ? `scale(${heroScale.toFixed(4)})` : "none";
+        }
+
+        if (dimensionalStage && darkShowcase) {
+          const clipTop = clamp(darkTop - lerp(40, 0, transitionT), 0, vh);
+          const dimOpacity = smoothstep(0.04, 0.88, transitionT);
+          const cornerRadius = lerp(36, 0, smoothstep(0.35, 0.95, transitionT));
+
+          dimensionalStage.style.opacity = dimOpacity.toFixed(3);
+          dimensionalStage.style.visibility = dimOpacity > 0.005 ? "visible" : "hidden";
+          dimensionalStage.style.clipPath = `inset(${clipTop.toFixed(1)}px 0px 0px 0px round ${cornerRadius.toFixed(1)}px ${cornerRadius.toFixed(1)}px 0px 0px)`;
+          if (!prefersReducedMotion) {
+            const bright = 1 + transitionIntensity * 0.18;
+            dimensionalStage.style.filter = transitionIntensity > 0.01 ? `brightness(${bright.toFixed(3)})` : "none";
+          }
+        }
+
+        syncUIWithScroll();
+      } else if (transitionT < 0.96 && lastRenderedKey === "") {
+        const expandT = smoothstep(0.0, 0.42, photoProgress);
+        renderFrame(photoProgress, expandT);
       }
 
       if (!prefersReducedMotion) {
         smoothPointerX += (pointerX - smoothPointerX) * 0.08;
         smoothPointerY += (pointerY - smoothPointerY) * 0.08;
+        const pointerChanged =
+          Math.abs(smoothPointerX - lastPointerApplyX) > 0.0015 ||
+          Math.abs(smoothPointerY - lastPointerApplyY) > 0.0015 ||
+          scrollChanged;
 
-        if (dimensionalFrame) {
-          const dimRotY = smoothPointerX * 2.6;
-          const dimRotX = -smoothPointerY * 2.0;
-          const dimShiftX = -smoothPointerX * 14;
-          const dimShiftY = -smoothPointerY * 10;
-          const speedBoost = clamp(Math.abs(scrollVelocity) * 0.00004, 0, 0.05);
-          dimensionalFrame.style.transform = `translate3d(${dimShiftX.toFixed(2)}px, ${dimShiftY.toFixed(2)}px, 0) rotateX(${dimRotX.toFixed(2)}deg) rotateY(${dimRotY.toFixed(2)}deg) scale(${(1.04 + speedBoost).toFixed(3)})`;
+        if (pointerChanged) {
+          lastPointerApplyX = smoothPointerX;
+          lastPointerApplyY = smoothPointerY;
+
+          if (dimensionalFrame && transitionT > 0.02) {
+            const dimRotY = smoothPointerX * 2.2;
+            const dimRotX = -smoothPointerY * 1.8;
+            const dimShiftX = -smoothPointerX * 12;
+            const dimShiftY = -smoothPointerY * 9;
+            dimensionalFrame.style.transform = `translate3d(${dimShiftX.toFixed(2)}px, ${dimShiftY.toFixed(2)}px, 0) rotateX(${dimRotX.toFixed(2)}deg) rotateY(${dimRotY.toFixed(2)}deg) scale(1.04)`;
+          }
+
+          if (stage3d && transitionT < 0.96) {
+            const expandT = smoothstep(0.0, 0.42, photoProgress);
+            const rotY = smoothPointerX * 2.2 * expandT;
+            const rotX = -smoothPointerY * 1.6 * expandT;
+            const shiftX = -smoothPointerX * 8;
+            const shiftY = -smoothPointerY * 6;
+            const photoZoom = 1.02 + transitionT * 0.05;
+            stage3d.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${photoZoom.toFixed(3)})`;
+          }
         }
 
-        const mx = `${((smoothPointerX * 0.5 + 0.5) * 100).toFixed(1)}%`;
-        const my = `${((smoothPointerY * 0.5 + 0.5) * 100).toFixed(1)}%`;
-        if (dimensionalStage) {
-          dimensionalStage.style.setProperty("--dim-mx", mx);
-          dimensionalStage.style.setProperty("--dim-my", my);
-        }
-        if (darkShowcase) {
-          darkShowcase.style.setProperty("--dim-mx", mx);
-          darkShowcase.style.setProperty("--dim-my", my);
-        }
+        // Only draw particles in the Home section (Three.js Dimensional Field owns non-Home sections)
+        if (transitionT < 0.95) {
+          particlesCleared = false;
+          const pw = particleCanvas.width;
+          const ph = particleCanvas.height;
+          particleCtx.clearRect(0, 0, pw, ph);
+          for (const p of particles) {
+            p.x += p.vx + smoothPointerX * 0.3 * p.z;
+            p.y += p.vy - scrollVelocity * 0.018 * p.z + smoothPointerY * 0.2 * p.z;
+            if (p.y < -12) p.y = ph + 12;
+            if (p.y > ph + 12) p.y = -12;
+            if (p.x < -12) p.x = pw + 12;
+            if (p.x > pw + 12) p.x = -12;
 
-        if (stage3d) {
-          const rotY = smoothPointerX * 2.2 * expandT;
-          const rotX = -smoothPointerY * 1.6 * expandT;
-          const shiftX = -smoothPointerX * 8;
-          const shiftY = -smoothPointerY * 6;
-          const photoZoom = 1.02 + transitionT * 0.05;
-          stage3d.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale(${photoZoom.toFixed(3)})`;
-        }
-
-        const pw = particleCanvas.width;
-        const ph = particleCanvas.height;
-        particleCtx.clearRect(0, 0, pw, ph);
-        for (const p of particles) {
-          p.x += p.vx + smoothPointerX * 0.3 * p.z;
-          p.y += p.vy - scrollVelocity * 0.018 * p.z + smoothPointerY * 0.2 * p.z;
-          if (p.y < -12) p.y = ph + 12;
-          if (p.y > ph + 12) p.y = -12;
-          if (p.x < -12) p.x = pw + 12;
-          if (p.x > pw + 12) p.x = -12;
-
-          particleCtx.beginPath();
-          particleCtx.arc(p.x, p.y, p.r * p.z, 0, Math.PI * 2);
-          particleCtx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
-          particleCtx.fill();
+            particleCtx.beginPath();
+            particleCtx.arc(p.x, p.y, p.r * p.z, 0, Math.PI * 2);
+            particleCtx.fillStyle = `rgba(${p.color}, ${p.alpha})`;
+            particleCtx.fill();
+          }
+        } else if (!particlesCleared && particleCanvas.width > 0) {
+          particlesCleared = true;
+          particleCtx.clearRect(0, 0, particleCanvas.width, particleCanvas.height);
         }
       }
 
-      syncUIWithScroll();
       rafId = requestAnimationFrame(animate);
     };
 
@@ -634,9 +682,13 @@ export default function App() {
           loaded[index] = true;
           loadedCount += 1;
           const pct = Math.round((loadedCount / FRAME_COUNT) * 100);
-          setLoadPct(pct);
-          if (loadedCount === FRAME_COUNT) setLoadDone(true);
-          const span = Math.max(1, darkShowcase ? darkShowcase.offsetTop : window.innerHeight);
+          if (loaderTextRef.current) {
+            loaderTextRef.current.textContent = `3D STAGE ${pct}%`;
+          }
+          if (loadedCount === FRAME_COUNT && loaderPillRef.current) {
+            loaderPillRef.current.classList.add("is-done");
+          }
+          const span = Math.max(1, cachedDarkOffsetTop);
           const progress = clamp(currentY / span, 0, 1);
           if (lastRenderedKey === "" || Math.abs(progress * (FRAME_COUNT - 1) - index) <= 2) {
             lastRenderedKey = "";
@@ -676,6 +728,12 @@ export default function App() {
       }
       if (selector === "#hero" || selector === "#top") {
         targetY = 0;
+        return;
+      }
+      const id = selector.startsWith("#") ? selector.slice(1) : selector;
+      const found = cachedSectionTops.find((s) => s.id === id);
+      if (found) {
+        targetY = clamp(found.top - 72, 0, maxScroll);
         return;
       }
       const el = document.querySelector(selector);
@@ -879,9 +937,9 @@ export default function App() {
       </div>
 
       {/* Preload Micro-Pill */}
-      <div className={`loader-pill${loadDone ? " is-done" : ""}`} aria-live="polite">
+      <div className="loader-pill" ref={loaderPillRef} aria-live="polite">
         <span className="loader-dot" />
-        <span>3D STAGE {loadPct}%</span>
+        <span ref={loaderTextRef}>3D STAGE 0%</span>
       </div>
 
       {/* Main Header Section Bar styled as ThreeUI Interactive Command Bar (atd-modern) */}
@@ -975,7 +1033,7 @@ export default function App() {
                 <p>
                   A passionate developer who loves turning ideas into real-world applications. I explore, learn, and build with a focus on impact, usability, and innovation.
                 </p>
-                <div className="hero-quote-sub">Next.js &bull; MERN &bull; Python &bull; SpringBoot </div>
+                <div className="hero-quote-sub">Next.js &bull; MERN &bull; Java &bull; SpringBoot </div>
 
                 <div className="hero-gps" aria-label="Current location and IST time">
                   <div className="hero-gps-row">
@@ -990,7 +1048,7 @@ export default function App() {
                   </div>
                   <div className="hero-ist-time">
                     <span className="ist-live-dot" aria-hidden="true" />
-                    <span>{istTime}</span>
+                    <LiveIstClock />
                   </div>
                 </div>
 
